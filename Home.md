@@ -38,3 +38,24 @@
 | S2-BE2  | /api/ai/command-correct 엔드포인트 자연어 모드 확장       | - input이 자연어일 경우 structured command를 생성해 response로 반환            |
 | S2-BE3  | 변환된 명령어 유효성 검사                                | - fileType, windowId 등 key가 유효한 값인지 검증                              |
 | S2-BE4  | 자연어 변환 실패 시 친절한 fallback 메시지 반환           | - 변환 불가능 시 설명 포함한 오류 메시지 반환                                  |
+
+### API
+
+POST /api/ai/command
+
+#### Body
+```json
+{
+  "mode": "correct" | "natural",
+  "input": "사용자가 입력한 문자열"
+}
+```
+
+#### Response
+```json
+{
+  "type": "corrected",
+  "correctedCommand": "win:open { ... }",
+  "raw": "AI의 원문 출력"
+}
+```
