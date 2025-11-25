@@ -156,3 +156,49 @@ backend/src/ai/
 | `frontend/src/api/ai/aiDto.ts`                       | 생성 | 타입 정의 및 가드 함수      |
 | `frontend/src/components/terminal/commandHandler.ts` | 수정 | AI 교정/변환 로직 통합      |
 | `frontend/src/components/terminal/Terminal.tsx`      | 수정 | UI 태그 표시 로직 추가      |
+
+---
+
+## 타입 제안
+
+### 1) AI API Request 타입
+```ts
+export interface AiCommandRequest {
+  mode: 'correct' | 'natural';
+  input: string;
+}
+```
+
+### 2) AI API Response 타입
+```ts
+export interface AiCommandResponse {
+  type: 'corrected' | 'natural';
+  correctedCommand: string; // 실제 실행 명령어 → FE 응답에서 꼭 필수니까 키 이름 바꾸지말아야함 (바꿀거면 공지 필수)📌
+  raw: string;              // AI 원문 출력 (디버깅용)
+}
+```
+
+### 3) BE 내부에서 사용할 ParsedCommand
+
+```ts
+export interface ParsedCommand {
+  command: string;                // "win:open"
+  payload: Record<string, any>;   // { x: 100, y: 200 }
+}
+```
+
+### 4) 에러 Response 타입
+```ts
+export interface AiErrorResponse {
+  error: string;           // "InvalidCommand" | "JsonParseError" | ...
+  message: string;         // 사람에게 보여줄 설명
+}
+```
+
+### 5) 서버 기준 명령어 목록
+
+> BE 검증 목적
+
+```ts
+export type CommandType = 'win:open' | 'win:move' | 'win:list' | 'win:close'; // 예시본이므로 직접 확인 후 가공 필수
+```
