@@ -502,12 +502,12 @@ class App {
     // ...
   }
 
-  // ===== 공통 유틸리티 =====
-  async #readUntilValid(readFn, validateFn) {
+  // ===== 공통 유틸리티 (개선) =====
+  async #readUntilValid(readFn, validators = []) {
     while (true) {
       try {
         const value = await readFn();
-        validateFn(value);
+        validators.forEach((validator) => validator(value));
         return value;
       } catch (error) {
         this.output.printError(error.message);
@@ -520,17 +520,21 @@ class App {
 
   // 1. 단순 Number 파싱
   async #readAmountPipeline() {
-    // Raw 입력
+    // Raw 입력 (여러 검증 가능)
     const amountRaw = await this.#readUntilValid(
       () => this.input.readAmount(),
-      (v) => this.validator.validateAmountRaw(v) // 형식 검증
+      [
+        (v) => this.validator.validateAmountRaw(v), // 형식 검증
+        (v) => this.validator.validateAmountNotEmpty(v), // 추가 검증
+      ]
     );
 
     // Parse
     const amount = Number(amountRaw);
 
-    // Validate (parsed)
-    this.validator.validateAmount(amount); // 범위, 조건 검증
+    // Validate (parsed) - 여러 검증
+    this.validator.validateAmount(amount); // 범위 검증
+    this.validator.validateAmountRange(amount); // 추가 범위 검증
 
     return amount;
   }
@@ -540,7 +544,10 @@ class App {
     // Raw 입력
     const numbersRaw = await this.#readUntilValid(
       () => this.input.readWinningNumbers(),
-      (v) => this.validator.validateWinningNumbersRaw(v) // 형식 검증
+      [
+        (v) => this.validator.validateWinningNumbersRaw(v), // 형식 검증
+        (v) => this.validator.validateWinningNumbersFormat(v), // 추가 형식 검증
+      ]
     );
 
     // Parse
@@ -560,7 +567,10 @@ class App {
     // Raw 입력
     const timeRaw = await this.#readUntilValid(
       () => this.input.readTime(),
-      (v) => this.validator.validateTimeRaw(v) // "HH:MM" 형식만
+      [
+        (v) => this.validator.validateTimeRaw(v), // "HH:MM" 형식만
+        (v) => this.validator.validateTimeFormat(v), // 추가 형식 검증
+      ]
     );
 
     // Parse
@@ -578,7 +588,10 @@ class App {
   async #readCommandPipeline() {
     return await this.#readUntilValid(
       () => this.input.readCommand(),
-      (v) => this.validator.validateCommand(v)
+      [
+        (v) => this.validator.validateCommand(v),
+        (v) => this.validator.validateCommandNotEmpty(v), // 추가 검증
+      ]
     );
   }
 
@@ -587,7 +600,9 @@ class App {
     // Raw 입력
     const bonusRaw = await this.#readUntilValid(
       () => this.input.readBonusNumber(),
-      (v) => this.validator.validateBonusNumberRaw(v) // 형식 검증
+      [
+        (v) => this.validator.validateBonusNumberRaw(v), // 형식 검증
+      ]
     );
 
     // Parse
@@ -604,7 +619,10 @@ class App {
     // Raw 입력
     const purchaseRaw = await this.#readUntilValid(
       () => this.input.readPurchaseQuantity(),
-      (v) => this.validator.validatePurchaseForm(v) // 형식 검증
+      [
+        (v) => this.validator.validatePurchaseForm(v), // 형식 검증
+        (v) => this.validator.validatePurchaseFormat(v), // 추가 형식 검증
+      ]
     );
 
     // Parse (복잡한 파싱)
@@ -614,18 +632,36 @@ class App {
       .map((item) => item.split('-'))
       .map(([name, quantity]) => [name, Number(quantity)]);
 
-    // Validate (parsed)
-    this.validator.validatePurchaseQuantity(purchaseQuantity);
+    // Validate (parsed) - 여러 검증
+    purchaseQuantity.forEach(([name, qty]) => {
+      this.validator.validateProductExists(name, this.convenience.getAllProductsName());
+      this.validator.validateSufficientStock(qty, stock);
+    });
 
     return purchaseQuantity; // [['콜라', 3], ['사이다', 5]]
   }
 
-  // 7. 날짜 파싱
+  // 7. 여러 검증이 필요한 복잡한 케이스
+  async #readNicknamePipeline(crewArr) {
+    return await this.#readUntilValid(
+      () => this.input.readNickname(),
+      [
+        (v) => this.validator.validateNicknameNotEmpty(v),
+        (v) => this.validator.validateNicknameFormat(v),
+        (v) => this.validator.validateRegisteredCrew(v, crewArr), // 관계 검증
+      ]
+    );
+  }
+
+  // 8. 날짜 파싱
   async #readDatePipeline() {
     // Raw 입력
     const dateRaw = await this.#readUntilValid(
       () => this.input.readDate(),
-      (v) => this.validator.validateDateRaw(v) // 형식 검증
+      [
+        (v) => this.validator.validateDateRaw(v), // 형식 검증
+        (v) => this.validator.validateDateFormat(v), // 추가 형식 검증
+      ]
     );
 
     // Parse
@@ -637,12 +673,15 @@ class App {
     return date;
   }
 
-  // 8. 배열 파싱 (문자열 배열)
+  // 9. 배열 파싱 (문자열 배열)
   async #readNamesPipeline() {
     // Raw 입력
     const namesRaw = await this.#readUntilValid(
       () => this.input.readNames(),
-      (v) => this.validator.validateNamesRaw(v) // 형식 검증
+      [
+        (v) => this.validator.validateNamesRaw(v), // 형식 검증
+        (v) => this.validator.validateNamesFormat(v), // 추가 형식 검증
+      ]
     );
 
     // Parse
