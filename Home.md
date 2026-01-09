@@ -1,4 +1,19 @@
 ```js
+export default class InputView{
+}
+```
+
+```js
+export default class OutputView{
+}
+```
+
+```js
+export default class Validator{
+}
+```
+
+```js
 /*
 코어북: App.js 패턴 템플릿 (FULL SHEET)
 - 목표: 입력/검증/분기/반복/세트입력/복귀를 App.js에서 “같은 방식”으로 조립
