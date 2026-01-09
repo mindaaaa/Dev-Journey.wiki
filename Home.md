@@ -3,7 +3,7 @@ import { MissionUtils } from '@woowacourse/mission-utils';
 
 export default class InputView {
   async readCommand() {
-    return await Console.readLineAsync('입력');
+    return await MissionUtils.Console.readLineAsync('입력');
   }
 
   async readNickname() {
@@ -11,7 +11,7 @@ export default class InputView {
   }
 
   async readTime() {
-    return await Console.readLineAsync('시간을 입력하세요. (HH:MM)');
+    return await MissionUtils.Console.readLineAsync('시간을 입력하세요. (HH:MM)');
   }
 
   // 필요한 메서드들 추가...
@@ -23,19 +23,19 @@ import { MissionUtils } from '@woowacourse/mission-utils';
 
 export default class OutputView {
   printStartMessage() {
-    Console.print('[프로그램 시작]');
+    MissionUtils.Console.print('[프로그램 시작]');
   }
 
   printEndMessage() {
-    Console.print('[프로그램 종료]');
+    MissionUtils.Console.print('[프로그램 종료]');
   }
 
   printError(message) {
-    Console.print(message);
+    MissionUtils.Console.print(message);
   }
 
   printResult(data) {
-    Console.print(data);
+    MissionUtils.Console.print(data);
   }
 
   // 필요한 메서드들 추가...
