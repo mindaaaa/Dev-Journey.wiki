@@ -477,3 +477,185 @@ class App {
   }
 }
 ```
+
+### Pipeline
+
+```js
+import InputView from './view/InputView.js';
+import OutputView from './view/OutputView.js';
+import Validator from './validator/Validator.js';
+
+class App {
+  constructor() {
+    this.input = new InputView();
+    this.output = new OutputView();
+    this.validator = new Validator();
+  }
+
+  async run() {
+    // 파이프라인 사용 예시
+    const amount = await this.#readAmountPipeline();
+    const winningNumbers = await this.#readWinningNumbersPipeline();
+    const bonusNumber = await this.#readBonusNumberPipeline(winningNumbers);
+    
+    // 비즈니스 로직
+    // ...
+  }
+
+  // ===== 공통 유틸리티 =====
+  async #readUntilValid(readFn, validateFn) {
+    while (true) {
+      try {
+        const value = await readFn();
+        validateFn(value);
+        return value;
+      } catch (error) {
+        this.output.printError(error.message);
+        // 재입력 (continue)
+      }
+    }
+  }
+
+  // ===== 파이프라인 예제들 =====
+
+  // 1. 단순 Number 파싱
+  async #readAmountPipeline() {
+    // Raw 입력
+    const amountRaw = await this.#readUntilValid(
+      () => this.input.readAmount(),
+      (v) => this.validator.validateAmountRaw(v) // 형식 검증
+    );
+
+    // Parse
+    const amount = Number(amountRaw);
+
+    // Validate (parsed)
+    this.validator.validateAmount(amount); // 범위, 조건 검증
+
+    return amount;
+  }
+
+  // 2. split + map 파싱 (배열)
+  async #readWinningNumbersPipeline() {
+    // Raw 입력
+    const numbersRaw = await this.#readUntilValid(
+      () => this.input.readWinningNumbers(),
+      (v) => this.validator.validateWinningNumbersRaw(v) // 형식 검증
+    );
+
+    // Parse
+    const numbers = numbersRaw
+      .split(',')
+      .map((n) => n.trim())
+      .map((n) => Number(n));
+
+    // Validate (parsed)
+    this.validator.validateWinningNumbers(numbers); // 범위, 중복 등
+
+    return numbers;
+  }
+
+  // 3. split + map 파싱 (시간)
+  async #readTimePipeline() {
+    // Raw 입력
+    const timeRaw = await this.#readUntilValid(
+      () => this.input.readTime(),
+      (v) => this.validator.validateTimeRaw(v) // "HH:MM" 형식만
+    );
+
+    // Parse
+    const [hourStr, minStr] = timeRaw.split(':').map((s) => s.trim());
+    const hour = Number(hourStr);
+    const min = Number(minStr);
+
+    // Validate (parsed)
+    this.validator.validateTime(hour, min); // 범위 검증
+
+    return [hour, min];
+  }
+
+  // 4. 간단한 문자열 (파싱 불필요)
+  async #readCommandPipeline() {
+    return await this.#readUntilValid(
+      () => this.input.readCommand(),
+      (v) => this.validator.validateCommand(v)
+    );
+  }
+
+  // 5. 다른 값과의 관계 검증이 필요한 경우
+  async #readBonusNumberPipeline(winningNumbers) {
+    // Raw 입력
+    const bonusRaw = await this.#readUntilValid(
+      () => this.input.readBonusNumber(),
+      (v) => this.validator.validateBonusNumberRaw(v) // 형식 검증
+    );
+
+    // Parse
+    const bonusNumber = Number(bonusRaw);
+
+    // Validate (parsed) - 다른 값과의 관계 검증
+    this.validator.validateBonusNumber(winningNumbers, bonusNumber);
+
+    return bonusNumber;
+  }
+
+  // 6. 복잡한 파싱 (2차원 배열 등)
+  async #readPurchaseQuantityPipeline() {
+    // Raw 입력
+    const purchaseRaw = await this.#readUntilValid(
+      () => this.input.readPurchaseQuantity(),
+      (v) => this.validator.validatePurchaseForm(v) // 형식 검증
+    );
+
+    // Parse (복잡한 파싱)
+    const purchaseQuantity = purchaseRaw
+      .split('],[')
+      .map((item) => item.replace(/[\[\]]/g, ''))
+      .map((item) => item.split('-'))
+      .map(([name, quantity]) => [name, Number(quantity)]);
+
+    // Validate (parsed)
+    this.validator.validatePurchaseQuantity(purchaseQuantity);
+
+    return purchaseQuantity; // [['콜라', 3], ['사이다', 5]]
+  }
+
+  // 7. 날짜 파싱
+  async #readDatePipeline() {
+    // Raw 입력
+    const dateRaw = await this.#readUntilValid(
+      () => this.input.readDate(),
+      (v) => this.validator.validateDateRaw(v) // 형식 검증
+    );
+
+    // Parse
+    const date = Number(dateRaw);
+
+    // Validate (parsed)
+    this.validator.validateDate(date); // 범위 검증 (1~31일 등)
+
+    return date;
+  }
+
+  // 8. 배열 파싱 (문자열 배열)
+  async #readNamesPipeline() {
+    // Raw 입력
+    const namesRaw = await this.#readUntilValid(
+      () => this.input.readNames(),
+      (v) => this.validator.validateNamesRaw(v) // 형식 검증
+    );
+
+    // Parse
+    const names = namesRaw
+      .split(',')
+      .map((n) => n.trim());
+
+    // Validate (parsed)
+    this.validator.validateNames(names); // 중복, 개수 등
+
+    return names;
+  }
+}
+
+export default App;
+```
