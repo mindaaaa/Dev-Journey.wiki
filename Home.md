@@ -1,10 +1,44 @@
 ```js
-export default class InputView{
+import { MissionUtils } from '@woowacourse/mission-utils';
+
+export default class InputView {
+  async readCommand() {
+    return await Console.readLineAsync('입력');
+  }
+
+  async readNickname() {
+    return await MissionUtils.Console.readLineAsync('닉네임을 입력하세요.');
+  }
+
+  async readTime() {
+    return await Console.readLineAsync('시간을 입력하세요. (HH:MM)');
+  }
+
+  // 필요한 메서드들 추가...
 }
 ```
 
 ```js
-export default class OutputView{
+import { MissionUtils } from '@woowacourse/mission-utils';
+
+export default class OutputView {
+  printStartMessage() {
+    Console.print('[프로그램 시작]');
+  }
+
+  printEndMessage() {
+    Console.print('[프로그램 종료]');
+  }
+
+  printError(message) {
+    Console.print(message);
+  }
+
+  printResult(data) {
+    Console.print(data);
+  }
+
+  // 필요한 메서드들 추가...
 }
 ```
 
