@@ -355,3 +355,86 @@ export default class App {
 - 파이프라인: Raw→Parse→Validate→Use 순서를 고정
 */
 ```
+
+### Pipeline
+
+```js
+class App {
+  constructor() {
+    this.input = new InputView();
+    this.validator = new Validator();
+    this.output = new OutputView();
+  }
+
+  async run() {
+    // 파이프라인 사용
+    const amount = await this.#readAmountPipeline();
+    const winningNumbers = await this.#readWinningNumbersPipeline();
+    const bonusNumber = await this.#readBonusNumberPipeline(winningNumbers);
+    
+    // 비즈니스 로직
+    // ...
+  }
+
+  // ===== 공통 유틸리티 (재사용) =====
+  async #readUntilValid(readFn, validateFn) {
+    while (true) {
+      try {
+        const value = await readFn();
+        validateFn(value);
+        return value;
+      } catch (error) {
+        this.output.printError(error.message);
+        // 재입력 (continue)
+      }
+    }
+  }
+
+  // ===== 각 입력별 파이프라인 (private) =====
+  async #readAmountPipeline() {
+    // 1. Raw 입력
+    const amountRaw = await this.#readUntilValid(
+      () => this.input.readAmount(),
+      (v) => this.validator.validateAmountRaw(v)
+    );
+
+    // 2. Parse
+    const amount = Number(amountRaw);
+
+    // 3. Validate (parsed)
+    this.validator.validateAmount(amount);
+
+    // 4. Return
+    return amount;
+  }
+
+  async #readWinningNumbersPipeline() {
+    const numbersRaw = await this.#readUntilValid(
+      () => this.input.readWinningNumbers(),
+      (v) => this.validator.validateWinningNumbersRaw(v)
+    );
+
+    const numbers = numbersRaw
+      .split(',')
+      .map((n) => Number(n.trim()));
+
+    this.validator.validateWinningNumbers(numbers);
+
+    return numbers;
+  }
+
+  async #readBonusNumberPipeline(winningNumbers) {
+    const bonusRaw = await this.#readUntilValid(
+      () => this.input.readBonusNumber(),
+      (v) => this.validator.validateBonusNumberRaw(v)
+    );
+
+    const bonusNumber = Number(bonusRaw);
+
+    // 다른 값과의 관계 검증도 여기서!
+    this.validator.validateBonusNumber(winningNumbers, bonusNumber);
+
+    return bonusNumber;
+  }
+}
+```
