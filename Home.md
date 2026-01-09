@@ -43,7 +43,12 @@ export default class OutputView {
 ```
 
 ```js
-export default class Validator{
+export default class Validator {
+  validateCommand(input) {
+    // 스텁: 나중에 구현
+  }
+
+  // 필요한 메서드들 추가...
 }
 ```
 
